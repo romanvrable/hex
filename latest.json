@@ -1,0 +1,18 @@
+{
+  "versionCode": 2566,
+  "versionName": "0.2.3-b2566",
+  "version": "0.2.3",
+  "minSdk": 31,
+  "published": "2026-11-29",
+  "commit": "f22caf1a00279f6b677af49d718ffe3f695d2fe9",
+  "apk": {
+    "url": "https://github.com/romanvrable/hex/releases/download/android-v0.2.3-b2566/hex-android-bubble-0.2.3-b2566.apk",
+    "size": 76157575,
+    "sha256": "b0ba2a832c4b1bf7a3526ce01250c49342b500fc1ce1937caf5e6e9ef5f16279"
+  },
+  "notes": [
+    "Android: enable built-in GitHub update channel and label app Hex Bubble",
+    "Android: sync upstream 0.2.3, fix overnight Accessibility reset, thin merge seams",
+    "English typing model: names, days, places and newer words (Claude, Monday, ChatGPT) (#2973)"
+  ]
+}
