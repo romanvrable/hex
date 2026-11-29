@@ -1,0 +1,21 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="setup_keyboard">Hex Bubble 键盘</string>
+    <string name="setup_keyboard_enabled">在列表中选择 Hex Bubble</string>
+    <string name="setup_choose_hex">选择 Hex Bubble 键盘</string>
+    <string name="keyboard_hint_microphone">请在 Hex Bubble 中允许使用麦克风</string>
+    <string name="settings_privacy_updates">为了查找更新，Hex Bubble 会在你打开它时，以及每天最多一次在后台，向 GitHub 询问最新版本。这个请求不包含任何关于你或你输入内容的信息，不过和访问任何网站一样，GitHub 会看到你的网络地址。可以用“自动检查更新”关闭。</string>
+    <string name="updates_available">Hex Bubble %1$s（版本号 %2$d）已可更新</string>
+    <string name="updates_update">下载更新</string>
+    <string name="updates_browser_note">浏览器会从 GitHub 下载更新。打开下载的文件，在 Android 询问时点按“更新”。第一次时，Android 会请你允许浏览器安装应用。允许后返回，再点按一次下载的文件。</string>
+    <string name="updates_keyboard_note">更新后悬浮气泡会在片刻后自动恢复。</string>
+    <string name="updates_auto">自动检查更新</string>
+    <string name="updates_auto_detail">打开 Hex Bubble 时，以及每天一次在后台检查</string>
+    <string name="updates_check_now">立即检查</string>
+    <string name="updates_installed">版本 %1$s（代码 %2$d）</string>
+    <string name="updates_checking">正在检查…</string>
+    <string name="updates_current">已是最新版本</string>
+    <string name="updates_check_failed">无法检查</string>
+    <string name="updates_ready">有可用更新</string>
+    <string name="updates_strip">Hex Bubble 有可用更新</string>
+    <string name="updates_strip_dismiss">关闭</string>
+</resources>

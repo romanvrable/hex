@@ -16,6 +16,7 @@ import ly.anoma.hex.label
 import ly.anoma.hex.speech.DictationLanguage
 import ly.anoma.hex.speech.SpeechPreferences
 import ly.anoma.hex.speech.Style
+import ly.anoma.hex.updates.Updates
 import ly.anoma.hex.useInter
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -152,6 +153,13 @@ internal class BubbleQuickMenu(
                 fun addRow(label: String, value: String, onClick: () -> Unit) {
                     if (added++ > 0) body.addView(divider())
                     body.addView(rowView(label, value, onClick))
+                }
+                val available = (Updates.state.value as? Updates.State.Available)?.release
+                if (available != null) {
+                    addRow(s(R.string.updates_strip), available.version) {
+                        hide()
+                        service.openHome()
+                    }
                 }
                 if (BubbleInserter.canUndo(service)) {
                     addRow(s(R.string.keyboard_undo_dictation), "↶") {

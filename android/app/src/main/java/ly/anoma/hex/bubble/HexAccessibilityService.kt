@@ -2,6 +2,9 @@ package ly.anoma.hex.bubble
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -19,6 +22,7 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.core.app.NotificationCompat
 import ly.anoma.hex.MainActivity
 import ly.anoma.hex.R
 import ly.anoma.hex.keyboard.speechNote
@@ -29,6 +33,7 @@ import ly.anoma.hex.speech.SpeechModel
 import ly.anoma.hex.speech.SpeechOptions
 import ly.anoma.hex.speech.SpeechPhase
 import ly.anoma.hex.speech.SpeechPreferences
+import ly.anoma.hex.updates.Updates
 
 /** Owns the floating Hex bubble (`TYPE_ACCESSIBILITY_OVERLAY`) and inserts local Whisper / Parakeet dictations
  * directly into any app's focused field while keeping the user's keyboard (such as SwiftKey) active.
@@ -46,6 +51,7 @@ class HexAccessibilityService : AccessibilityService() {
     private val hideLater = Runnable { if (!bubbleWanted()) overlay?.hide() }
     private val startCueDelayed = Runnable { BubbleSounds.playIfEnabled(this, BubbleSounds.Cue.Start) }
     private var stoppedAtMs = 0L
+    private var lastUpdatePollMs = 0L
     private var lastFocusedPackage: CharSequence? = null
     private var focusRequest: AudioFocusRequest? = null
 
@@ -144,8 +150,49 @@ class HexAccessibilityService : AccessibilityService() {
             current.hide()
             return
         }
-        if (bubbleWanted()) current.show()
-        else main.postDelayed(hideLater, HIDE_DELAY_MS)
+        if (bubbleWanted()) {
+            current.show()
+            pollUpdatesOccasionally()
+        } else {
+            main.postDelayed(hideLater, HIDE_DELAY_MS)
+        }
+    }
+
+    private fun pollUpdatesOccasionally() {
+        val now = SystemClock.elapsedRealtime()
+        if (lastUpdatePollMs != 0L && now - lastUpdatePollMs < UPDATE_POLL_THROTTLE_MS) return
+        lastUpdatePollMs = now
+        Updates.keyboardShown(this, false) { notice ->
+            if (notice != null) notifyBubbleUpdateIfNeeded()
+        }
+    }
+
+    private fun notifyBubbleUpdateIfNeeded() {
+        val rel = (Updates.state.value as? Updates.State.Available)?.release ?: return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("updates", MODE_PRIVATE)
+        if (prefs.getLong("bubbleNotified", 0L) >= rel.code) return
+        prefs.edit().putLong("bubbleNotified", rel.code).apply()
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.createNotificationChannel(
+            NotificationChannel(UPDATE_CHANNEL_ID, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW)
+        )
+        val openIntent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pending = PendingIntent.getActivity(
+            this,
+            UPDATE_NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, UPDATE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.hex_mark)
+            .setContentTitle(getString(R.string.updates_available, rel.version, rel.code))
+            .setContentText(rel.notes.firstOrNull() ?: getString(R.string.updates_update))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(UPDATE_NOTIFICATION_ID, notification)
     }
 
     private fun bubbleWanted(): Boolean {
@@ -212,6 +259,13 @@ class HexAccessibilityService : AccessibilityService() {
         val last = DictationHistory.last(this) ?: return
         val lang = speechPrefs.spoken.code
         deliverText(last, lang, recordHistory = false)
+    }
+
+    internal fun openHome() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        )
     }
 
     internal fun openBubbleSettings() {
@@ -305,6 +359,9 @@ class HexAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val HIDE_DELAY_MS = 400L
+        private const val UPDATE_POLL_THROTTLE_MS = 3_600_000L
+        private const val UPDATE_CHANNEL_ID = "hex_bubble_updates"
+        private const val UPDATE_NOTIFICATION_ID = 4102
 
         @Volatile var instance: HexAccessibilityService? = null
             private set

@@ -88,6 +88,8 @@ val appId = providers.gradleProperty("hexApplicationId").orNull?.trim()?.takeIf 
     ?: "io.github.romanvrable.hex"
 val appVersionCode = providers.gradleProperty("hexVersionCode").orNull?.trim()?.toIntOrNull() ?: 6
 val appVersionName = providers.gradleProperty("hexVersionName").orNull?.trim()?.takeIf { it.isNotEmpty() } ?: "0.2.3"
+val bubbleChannel = providers.gradleProperty("hexBubbleChannel").orNull?.trim()?.takeIf { it.isNotEmpty() }
+    ?: "https://raw.githubusercontent.com/romanvrable/hex/android-bubble/latest.json"
 
 android {
     namespace = "ly.anoma.hex"
@@ -128,13 +130,17 @@ android {
         }
     }
     buildTypes {
-        debug { buildConfigField("boolean", "DIAGNOSTICS", "true") }
+        debug {
+            resValue("string", "update_channel", bubbleChannel)
+            buildConfigField("boolean", "DIAGNOSTICS", "true")
+        }
         release {
             isDebuggable = false
             isJniDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("upload")
+            resValue("string", "update_channel", bubbleChannel)
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // Hex Preview: the release build as an APK outside Google Play, beside the Play app, with its own updater
@@ -148,8 +154,10 @@ android {
             buildConfigField("boolean", "DIAGNOSTICS", "true")
         }
     }
-    sourceSets["debug"].java.srcDir("src/play/java")
-    sourceSets["release"].java.srcDir("src/play/java")
+    sourceSets["debug"].java.srcDir("src/preview/java")
+    sourceSets["debug"].res.srcDir("src/bubbleUpdater/res")
+    sourceSets["release"].java.srcDir("src/preview/java")
+    sourceSets["release"].res.srcDir("src/bubbleUpdater/res")
     // Labs › Diagnostics' speed-test clip ships only where the page does.
     sourceSets["debug"].assets.srcDir("src/diagnostics/assets")
     sourceSets["preview"].assets.srcDir("src/diagnostics/assets")

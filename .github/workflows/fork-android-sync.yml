@@ -167,10 +167,11 @@ jobs:
           set -euo pipefail
           build_num="$(git rev-list --count HEAD)"
           base_ver="$(sed -n 's/^val appVersionName = .* ?: "\([^"]*\)"/\1/p' android/app/build.gradle.kts | head -n 1)"
-          [ -n "$base_ver" ] || base_ver="0.2.2"
-          full_ver="${base_ver}+b${build_num}"
+          [ -n "$base_ver" ] || base_ver="0.2.3"
+          full_ver="${base_ver}-b${build_num}"
           tag="android-v${base_ver}-b${build_num}"
           apk_name="hex-android-bubble-${base_ver}-b${build_num}.apk"
+          channel_url="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/android-bubble/latest.json"
 
           chmod +x android/gradlew
           set +e
@@ -179,7 +180,8 @@ jobs:
             ./gradlew --no-daemon --console=plain \
               testReleaseUnitTest lintVitalRelease assembleRelease \
               -PhexVersionCode="$build_num" \
-              -PhexVersionName="$full_ver"
+              -PhexVersionName="$full_ver" \
+              -PhexBubbleChannel="$channel_url"
           )
           gradle_rc=$?
           set -e
@@ -212,6 +214,8 @@ jobs:
           (cd dist && sha256sum "$apk_name" > SHA256SUMS.txt)
 
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "build_num=$build_num" >> "$GITHUB_OUTPUT"
+          echo "base_ver=$base_ver" >> "$GITHUB_OUTPUT"
           echo "full_ver=$full_ver" >> "$GITHUB_OUTPUT"
           echo "apk_name=$apk_name" >> "$GITHUB_OUTPUT"
 
@@ -222,6 +226,8 @@ jobs:
           SYNCED: ${{ steps.sync.outputs.synced }}
           PREV_TAG: ${{ steps.sync.outputs.prev_tag }}
           TAG: ${{ steps.build.outputs.tag }}
+          BUILD_NUM: ${{ steps.build.outputs.build_num }}
+          BASE_VER: ${{ steps.build.outputs.base_ver }}
           FULL_VER: ${{ steps.build.outputs.full_ver }}
           APK_NAME: ${{ steps.build.outputs.apk_name }}
         run: |
@@ -259,9 +265,34 @@ jobs:
             "dist/SHA256SUMS.txt" \
             --repo "${GITHUB_REPOSITORY}" \
             --target "$(git rev-parse HEAD)" \
-            --title "Hex Android Bubble $FULL_VER" \
+            --title "Hex Bubble $FULL_VER" \
             --notes-file "$notes_file" \
             --latest
+
+          apk_size="$(stat -c %s "dist/$APK_NAME")"
+          full_commit="$(git rev-parse HEAD)"
+          apk_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${APK_NAME}"
+          curl -fsSL "$apk_url" | sha256sum | grep -q "^${apk_sha} " || {
+            echo "::error::Published APK checksum mismatch; leaving android-bubble channel unchanged."
+            exit 1
+          }
+
+          ch_dir="$RUNNER_TEMP/android-bubble-channel"
+          CHANGES_TEXT="$changes" \
+          APK_SIZE="$apk_size" \
+          APK_SHA="$apk_sha" \
+          FULL_COMMIT="$full_commit" \
+          python3 android/scripts/write-bubble-channel.py "$ch_dir"
+
+          parent_arg=()
+          if git fetch origin android-bubble:refs/remotes/origin/android-bubble --depth=1 2>/dev/null; then
+            parent_arg=(-p "$(git rev-parse refs/remotes/origin/android-bubble)")
+          fi
+          blob_json="$(git hash-object -w "$ch_dir/latest.json")"
+          blob_readme="$(git hash-object -w "$ch_dir/README.md")"
+          tree_sha="$(printf '100644 blob %s\tlatest.json\n100644 blob %s\tREADME.md\n' "$blob_json" "$blob_readme" | git mktree)"
+          ch_commit="$(git commit-tree "$tree_sha" "${parent_arg[@]}" -m "Hex Bubble $FULL_VER ($commit_sha)")"
+          git push origin "$ch_commit:refs/heads/android-bubble"
 
           for issue_num in $(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "[Upstream Sync] in:title" --json number --jq '.[].number'); do
             gh issue close "$issue_num" --repo "${GITHUB_REPOSITORY}" --comment "Resolved and published in release \`$TAG\`."
