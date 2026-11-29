@@ -284,14 +284,15 @@ jobs:
           FULL_COMMIT="$full_commit" \
           python3 android/scripts/write-bubble-channel.py "$ch_dir"
 
-          parent_arg=()
-          if git fetch origin android-bubble:refs/remotes/origin/android-bubble --depth=1 2>/dev/null; then
-            parent_arg=(-p "$(git rev-parse refs/remotes/origin/android-bubble)")
-          fi
           blob_json="$(git hash-object -w "$ch_dir/latest.json")"
           blob_readme="$(git hash-object -w "$ch_dir/README.md")"
           tree_sha="$(printf '100644 blob %s\tlatest.json\n100644 blob %s\tREADME.md\n' "$blob_json" "$blob_readme" | git mktree)"
-          ch_commit="$(git commit-tree "$tree_sha" "${parent_arg[@]}" -m "Hex Bubble $FULL_VER ($commit_sha)")"
+          if git fetch origin android-bubble:refs/remotes/origin/android-bubble --depth=1 2>/dev/null; then
+            parent_sha="$(git rev-parse refs/remotes/origin/android-bubble)"
+            ch_commit="$(git commit-tree "$tree_sha" -p "$parent_sha" -m "Hex Bubble $FULL_VER ($commit_sha)")"
+          else
+            ch_commit="$(git commit-tree "$tree_sha" -m "Hex Bubble $FULL_VER ($commit_sha)")"
+          fi
           git push origin "$ch_commit:refs/heads/android-bubble"
 
           for issue_num in $(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "[Upstream Sync] in:title" --json number --jq '.[].number'); do
