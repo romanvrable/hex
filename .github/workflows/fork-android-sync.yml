@@ -36,7 +36,7 @@ jobs:
       EXPECTED_CERT_SHA256: "6e15649bef53454faaa68698cfee795eee2cc10030ca9b8676125b3b321034be"
     steps:
       - name: Checkout fork dev branch
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: dev
           fetch-depth: 0
@@ -111,7 +111,7 @@ jobs:
 
       - name: Set up JDK 21
         if: steps.sync.outputs.need_build == 'true'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "21"

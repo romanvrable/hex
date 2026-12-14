@@ -21,13 +21,13 @@ jobs:
       - if: ${{ !startsWith(github.head_ref, 'agent/') }}
         run: echo "Not an agent pull request."
       - if: ${{ startsWith(github.head_ref, 'agent/') }}
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - if: ${{ startsWith(github.head_ref, 'agent/') }}
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - if: ${{ startsWith(github.head_ref, 'agent/') }}
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
